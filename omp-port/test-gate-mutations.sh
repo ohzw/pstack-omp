@@ -112,18 +112,21 @@ append() {
 }
 
 # The build deletes an excluded path, so it reaches the tree only by hand or through owned.txt.
+# excluded.txt is empty today, so each case excludes a fixture path of its own.
 mutate_excluded_path() {
-	mkdir -p "$FIXTURE/skills/setup-pstack"
-	printf -- '---\nname: setup-pstack\n---\n' >"$FIXTURE/skills/setup-pstack/SKILL.md"
+	append "$PORT_FIXTURE/excluded.txt" 'skills/excluded-fixture'
+	mkdir -p "$FIXTURE/skills/excluded-fixture"
+	printf -- '---\nname: excluded-fixture\n---\n' >"$FIXTURE/skills/excluded-fixture/SKILL.md"
 }
 
-# A poteto-help line this port shipped before it excluded setup-pstack.
+# A line that sends an agent to a skill the build does not ship.
 mutate_excluded_reference() {
-	printf '\n- Now: give them `/skill:setup-pstack` to type, and answer their question too.\n' >>"$FIXTURE/skills/poteto-help/SKILL.md"
+	append "$PORT_FIXTURE/excluded.txt" 'skills/excluded-fixture'
+	printf '\n- Now: give them `/skill:excluded-fixture` to type, and answer their question too.\n' >>"$FIXTURE/skills/poteto-help/SKILL.md"
 }
 
 mutate_router_lever() {
-	sed -i 's/task\.agentModelOverrides/task.model/g' "$FIXTURE/skills/poteto-mode/SKILL.md"
+	sed -i 's/task\.perCallModel/task.model/g' "$FIXTURE/skills/poteto-mode/SKILL.md"
 }
 
 # The claim an earlier tree shipped. omp has no `hub` tool, so naming one must fail on its own check,
@@ -411,9 +414,9 @@ mutate_release_overflow() {
 }
 
 start_case 'baseline' '' '' contracts nothing
-start_case 'excluded path in the tree' 'excluded paths' 'skills/setup-pstack is in the tree' contracts mutate_excluded_path
-start_case 'line naming an excluded path' 'excluded paths' '/skill:setup-pstack' contracts mutate_excluded_reference
-start_case 'router model lever' 'omp model levers' '' contracts mutate_router_lever
+start_case 'excluded path in the tree' 'excluded paths' 'skills/excluded-fixture is in the tree' contracts mutate_excluded_path
+start_case 'line naming an excluded path' 'excluded paths' '/skill:excluded-fixture' contracts mutate_excluded_reference
+start_case 'router model lever' 'omp model levers' 'task.perCallModel' contracts mutate_router_lever
 start_case 'agent hub api' 'agent hub api' '' contracts mutate_hub_api
 start_case 'install root' 'install root' '' contracts mutate_install_root
 start_case 'unscoped cleanup' 'runtime unscoped-cleanup' '' contracts mutate_unscoped_cleanup

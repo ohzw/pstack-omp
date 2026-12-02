@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Review workflows
 
-The `arena` and `interrogate` workflows need independent contexts. `architect` hands a large or contested design to `arena`, and `reflect` runs as one agent. Resolve their canonical roles through `skill://pstack-omp`. Prefer configured model-family diversity when the roster and operator policy provide it, and record the resolved model or fallback evidence. If only one family is available, keep the independent contexts and report weaker diversity. If independent execution is unavailable, report the blocked gate.
+The `arena` and `interrogate` workflows need independent contexts. `architect` hands a large or contested design to `arena`, and `reflect` runs as one agent. Resolve their canonical roles through `skill://pstack-omp` and their seat models through [Model routing](#model-routing). Record the resolved model or fallback evidence. If only one family is available, keep the independent contexts and report weaker diversity. If independent execution is unavailable, report the blocked gate.
 
 ## LSP and debugging
 
@@ -36,13 +36,22 @@ Read `references/make-bot-ui-on-omp.md` before starting. The upstream Grok Bot w
 
 OMP does not auto-attach a skill from `globs`. Read `skill://typescript-best-practices` before editing a `.ts` or `.tsx` file.
 
-## Choose models
+## Model routing
 
-pstack needs no model configuration. An agent with no override runs on its frontmatter model, then on the parent session's model, which `/model` selects.
+`/skill:setup-pstack` writes `~/.omp/agent/rules/pstack-models.md`, an always-applied rule with one line per role, and turns on `task.perCallModel`. The labels are upstream's: `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`, `swarm workers`, and the panel lists `arena runners`, `arena cross-judge pool`, and `interrogate reviewers`. Each value is one exact `provider/model-id[:level]` selector, or `inherit-parent`. A panel line is a comma-separated list, one seat per entry.
 
-To choose a model for an agent, add an entry under `task.agentModelOverrides` in `~/.omp/agent/config.yml`. The key is the exact agent name from the live roster. The value is a selector from `omp models --json`, or `@<alias>` for an alias you define under `modelRoles`. An alias value can carry an effort suffix, such as `<selector>:high`, when the model lists that effort in `thinking.efforts`. `auto` and `inherit-parent` are not values. omp stores an entry without checking it, so a bad value fails only at spawn. Entries apply to new sessions, and an override cannot create an agent.
+For a spawn that names a role:
 
-A review panel in `arena` or `interrogate`, including the `arena` cross-judge, gives a second opinion only when its agents resolve to different model families. With no overrides, every panel agent without a frontmatter model runs on the parent session's model. Check the model each panel agent resolves to before you trust a panel verdict.
+1. Read the role's line. A panel spawns one item per entry.
+2. When `task.perCallModel` is `on` and the entry is a selector, pass it as that item's `model`. The item omits `agent` for the default worker or names an agent with no `task.agentModelOverrides` entry, because omp fails a per-call `model` for an agent the operator pinned. A playbook delegate that names `poteto-agent` follows the same rule.
+3. With no rule, no line, an `inherit-parent` entry, or `task.perCallModel` not `on`, leave the item's `model` out. The agent's `task.agentModelOverrides` entry, then its frontmatter model, then the parent chat model applies.
+4. If preflight rejects a selector, never pass it again. Follow the calling skill's fallback, then leave the item's `model` out, and say so.
+
+omp approves a per-call model only when a chat role in `modelRoles` or the selected agent's own frontmatter routes to it, and `task.perCallModelAllow`, when set, lists it. A per-call worker never falls back to another model, so an unavailable model fails the spawn rather than silently changing the panel. `:level` is clamped to the model's supported levels and to `task.maxEffort`. The `thinking` list in `omp models --json` names each model's levels.
+
+Without the rule, a model is chosen per agent instead: add an entry under `task.agentModelOverrides` in `~/.omp/agent/config.yml`. The key is the exact agent name from the live roster. The value is a selector from `omp models --json`, or `@<alias>` for an alias you define under `modelRoles`. `auto` and `inherit-parent` are not values there. omp stores an entry without checking it, so a bad value fails only at spawn. Entries apply to new sessions, and an override cannot create an agent.
+
+A review panel in `arena` or `interrogate`, including the `arena` cross-judge, gives a second opinion only when its seats resolve to different model families. With no rule, every panel seat without a frontmatter model or override runs on the parent session's model. Check the model each seat resolves to before you trust a panel verdict.
 
 ## Session store
 

@@ -9,3 +9,4 @@
 # owned path is read before a sync lands rather than discarded by the build in silence.
 skills/omp-mechanics	-
 skills/pstack-omp	-
+skills/setup-pstack	cf3e8c659fce501f1ca6a442080bf0aebef5a4bd

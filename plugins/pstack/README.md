@@ -7,7 +7,7 @@ Every skill but `omp-mechanics` and `pstack-omp` is built from upstream. Those t
 ## Install
 
 ```
-/marketplace add negoro26/pstack-omp
+/marketplace add ohzw/pstack-omp
 /marketplace install pstack@pstack-omp
 ```
 
@@ -84,7 +84,8 @@ carrying a unique `name`, observed through `read proc://<name>`, or a systemd us
 `name` selects service mode and cannot be combined with `async: true`; `async` is the separate
 finite-command path and hands back a job id. Cursor transcripts become
 `~/.omp/agent/sessions/`, and worker output is read at `agent://<id>`. No skill names a vendor
-model. Name a capability, bind it once in `modelRoles`, pick the chat model with `/model`.
+model. `/skill:setup-pstack` writes your own selectors into `~/.omp/agent/rules/pstack-models.md`,
+one line per role, and you pick the chat model with `/model`.
 
 Judged roles return a typed result, not prose: `arena`'s cross-judge, `interrogate`'s reviewers,
 and `reflect`'s synthesizer each pass an explicit `outputSchema`, and the verdict is read from the
@@ -95,12 +96,13 @@ does, which is collapsing conversation context.
 
 `PORTING.md` at the repo root records every substitution and the re-sync procedure.
 
-## Model for the agent
+## Model per role
 
-`poteto-agent` ships model-free and inherits your chat model. To pin it, add
-`model: "@poteto"` to the agent file and bind `poteto` in `modelRoles`. An unbound
-alias fails the spawn, so bind before you add. Bind it yourself with `/model`, or with
-`omp config set modelRoles '<full json>'`, because a dotted `modelRoles.poteto` key is rejected and
-`inherit-parent` resolves to `No model selected`, which also fails the spawn.
-pstack needs no other model configuration. To choose models for other agents, follow
-[Choose models](skills/omp-mechanics/SKILL.md#choose-models) in `omp-mechanics`.
+Run `/skill:setup-pstack` to give each role its own model. It writes
+`~/.omp/agent/rules/pstack-models.md` and sets `task.perCallModel: on`, and each spawn then passes
+its role's selector as the task item's `model`.
+[Model routing](skills/omp-mechanics/SKILL.md#model-routing) in `omp-mechanics` is the contract.
+
+`poteto-agent` ships model-free. A role with no line runs it on your chat model. A per-call model
+fails for an agent with a `task.agentModelOverrides` entry, so pin `poteto-agent` there only when
+you want it to ignore the rule.

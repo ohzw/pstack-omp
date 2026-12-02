@@ -273,7 +273,7 @@ omp upgrade rather than trusting this line.
 The marketplace install is the user shape.
 
 ```
-/marketplace add negoro26/pstack-omp
+/marketplace add ohzw/pstack-omp
 /marketplace install pstack@pstack-omp
 ```
 
@@ -319,9 +319,10 @@ installed.
 the model slugs upstream names first and a catch-all under them whose hits the sync and the gate
 report as `untiered` so they earn a tiered rule. `omp-port/patches/` carries the port's own code as
 unified diffs applied after the rules, which is where a change no substitution can express belongs.
-`omp-port/owned.txt` names two port-owned skills. `pstack-omp` is the sole live task, vibe, eval,
-and runtime contract. `omp-mechanics` keeps only pstack-specific OMP deltas. Upstream syncs preserve
-these paths without rewriting them.
+`omp-port/owned.txt` names three port-owned skills. `pstack-omp` is the sole live task, vibe, eval,
+and runtime contract. `omp-mechanics` keeps only pstack-specific OMP deltas, including the model
+routing contract. `setup-pstack` is the omp version of upstream's model setup. Upstream syncs
+preserve these paths without rewriting them.
 
 ### Skill commands are derived, not listed
 
@@ -348,12 +349,14 @@ only an excluded file matched reads as stale. The `excluded paths` check fails w
 is in the tree or a tree file names it. Without that check, a reworded upstream line would ship a
 `/skill:<name>` for a skill that is not installed.
 
-The one entry is `skills/setup-pstack`. Upstream's version writes a Cursor rules file. pstack on omp
-needs no model configuration, because an agent with no override runs on its frontmatter model and
-then on the parent session's model. The Choose models section of `skills/omp-mechanics/SKILL.md`
-says how to set `task.agentModelOverrides` and `modelRoles` by hand, and `rules.sed` points
-poteto-help there. An upstream commit that touches only an excluded path still appears in the drift
-list. Syncing it moves the pin and changes nothing in the tree.
+There are no entries today. `skills/setup-pstack` was the last one, because upstream's version writes a
+Cursor rules file. This fork owns an omp version instead, recorded in `omp-port/owned.txt` against
+upstream's blob, so `owned drift` fails when upstream edits it. It writes upstream's role lines to
+`~/.omp/agent/rules/pstack-models.md` and sets `task.perCallModel: on`, and the sentence rules in
+`rules.sed` turn each upstream role-line reading into a task item's `model`. The Model routing
+section of `skills/omp-mechanics/SKILL.md` is the contract the rules point to. An upstream commit
+that touches only an excluded path still appears in the drift list. Syncing it moves the pin and
+changes nothing in the tree.
 
 ### A patch rewrites code, never prose
 
@@ -494,7 +497,9 @@ The published `agents/poteto-agent.md` ships with no `model:` line and inherits 
 pin it, add `model: "@poteto"`. That alias expands through `modelRoles` in
 `~/.omp/agent/config.yml`, so one binding rebinds every `poteto-agent` spawn, including a 100-wide
 fan-out. Precedence is `task.agentModelOverrides[poteto-agent]`, then this frontmatter alias, then
-the parent's model.
+the parent's model. A role line in `~/.omp/agent/rules/pstack-models.md` replaces the frontmatter
+alias and the parent's model for that spawn, but an override entry makes omp reject the per-call
+`model`, so pin `poteto-agent` with an override only when it should ignore the rule.
 
 Set the alias with `/model` or with `omp config set modelRoles '<full json>'`. A dotted key such as
 `modelRoles.poteto` is rejected, so pass the whole record. `inherit-parent` is NOT a usable value
@@ -516,7 +521,7 @@ thinking id for judgment work.
 - **Graphite is not installed.** `command -v gt` finds nothing on this machine. No playbook needs
   it any more. Babysit, Shipping, and Autopilot-full say "Never require Graphite (`gt`)" and land
   through `gh` or Origin, and `gh` is installed and authenticated.
-- **`isolated: true` is opt-in per spawn, and the gate is open.** `task.isolation.enabled` is `true` in `~/.omp/agent/config.yml`, so the field reaches the task tool instead of being stripped. Two facts verified live. Absent the flag a worker shares the parent checkout, so each swarm brief must request it. And the parent must run from inside a git checkout, since isolated preparation builds a worktree from it. Outside a repo the spawn fails fast with a clear error rather than silently sharing. omp's task tool also rejects `environment`, `cloud_base_branch`, and a per-spawn `model`. Per-spawn model choice is only `task.agentModelOverrides`, keyed by agent name.
+- **`isolated: true` is opt-in per spawn, and the gate is open.** `task.isolation.enabled` is `true` in `~/.omp/agent/config.yml`, so the field reaches the task tool instead of being stripped. Two facts verified live. Absent the flag a worker shares the parent checkout, so each swarm brief must request it. And the parent must run from inside a git checkout, since isolated preparation builds a worktree from it. Outside a repo the spawn fails fast with a clear error rather than silently sharing. omp's task tool also rejects `environment` and `cloud_base_branch`. A per-spawn `model` passes only when `task.perCallModel` is `on` and a chat role or the agent's frontmatter approves the model; otherwise per-spawn model choice is `task.agentModelOverrides`, keyed by agent name.
 - **The agents have no marketplace path.** The skills and the extension install through the
   marketplace; `disable-model-invocation: true` maps to `hide` and the extra frontmatter keys
   (`mode`, `reminder`, `icon`, `color`) are ignored without error. The `agents/` directory is the

@@ -19,12 +19,12 @@ Open a todolist with one entry per phase before launching anything.
 
 1. State the done predicate and the artifact or report the swarm must return.
 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
-3. Pick exact discovered agent names. Inspect each agent's frontmatter or `task.agentModelOverrides[<exact-name>]` for its model. A model race needs one loaded agent file and one exact override entry per arm; overrides cannot create agents. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
+3. Pick the worker model from the `swarm workers` line in `~/.omp/agent/rules/pstack-models.md`. If the rule or that line is missing, the line is `inherit-parent`, or `task.perCallModel` is not `on`, leave each item's `model` out, so the workers run on their agent's configured model or the parent model. If the task call rejects the selector, leave `model` out and say so. For a model race, name each arm's selector up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
 
 ## Phase B: Fan out
 
-Start all N workers in one `task` call. Put every item in `tasks[]` and pass the required shared `context`; set `isolated: true` only when the live task schema exposes it and the runtime's isolation settings allow it. Otherwise give each writer an explicit separate worktree or output directory.
+Start all N workers in one `task` call. Put every item in `tasks[]`, pass the required shared `context`, omit `agent` for the default worker, and give each item the worker model as its `model`, left out for `inherit-parent` or a missing line. Set `isolated: true` only when the live task schema exposes it and the runtime's isolation settings allow it. Otherwise give each writer an explicit separate worktree or output directory.
 
 When a worker must start from a non-default base, create its `git worktree` on that base first and point the worker at that path.
 

@@ -22,19 +22,21 @@ Name the capability you need. Never name a vendor, a family, or a slug.
 | Trivial mechanical edits, bulk collection | your fast code model | a named fast model |
 | Prose, reviews, synthesis | your prose model | a named prose model |
 
-## The two levers, and nothing else
+## The three levers, and nothing else
 
 The chat model is the operator's choice, made with `/model`. A skill never overrides it.
 
+A per-role model is a line in `~/.omp/agent/rules/pstack-models.md`, which `setup-pstack` writes
+from the operator's own approved models. A spawn passes that line's selector as the task item's
+`model`, which omp accepts only with `task.perCallModel: on`. The skills name the role and the
+rule, never the selector, so the slug lives in the operator's file and not in the tree.
+
 A per-agent model is `task.agentModelOverrides` in `~/.omp/agent/config.yml`, keyed by agent
-name. omp's `task` tool has no `model` field, so this is the only per-spawn lever.
+name. It also blocks a per-call `model` for that agent, so a role routed by the rule runs on an
+agent with no entry.
 
-With no override entry a subagent runs on the parent chat model. That is the default and it
-is correct. `inherit-parent` and `auto` state it explicitly.
-
-A role that needs its own model needs its own thin agent file plus an override entry. A model
-race therefore needs one agent file per arm. Say that rather than implying a `model` argument
-exists.
+With no rule line and no override entry a subagent runs on the parent chat model. That is the
+default and it is correct. `inherit-parent` states it explicitly.
 
 ## Model diversity is a property, not a slug
 

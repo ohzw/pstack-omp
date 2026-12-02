@@ -6,10 +6,14 @@ pstack's `poteto-mode` router, its playbooks for bug fixes, features, reviews, a
 review panels. The plugin carries the full pstack skill set, its playbooks and principle leaves,
 and two extensions.
 
+This repository is a fork of [negoro26/pstack-omp](https://github.com/negoro26/pstack-omp) that
+restores upstream's per-role model routing: `setup-pstack` writes one model per role, and each
+spawn carries its role's model through omp's per-call `model`.
+
 ## Install
 
 ```
-/marketplace add negoro26/pstack-omp
+/marketplace add ohzw/pstack-omp
 /marketplace install pstack@pstack-omp
 ```
 
@@ -20,7 +24,7 @@ Then start a task:
 ```
 
 `/poteto-mode` pins the router for the session and sends the rest of the line as your first message.
-It needs no configuration. Each agent runs on its frontmatter model, then on your chat model.
+Without model setup, each agent runs on its frontmatter model, then on your chat model.
 `/poteto-mode off` unpins the router.
 
 The install loads the skills and both extensions, `potetomode` and `pstackpolicy`. It does not load
@@ -28,12 +32,19 @@ the two optional agents. The agent step is in [`plugins/pstack/README.md`](plugi
 
 ## Choose models
 
-To give an agent its own model, add an entry under `task.agentModelOverrides` in
-`~/.omp/agent/config.yml`. [Choose models](plugins/pstack/skills/omp-mechanics/SKILL.md#choose-models)
-in `omp-mechanics` gives the key, the value, and the optional `modelRoles` aliases. A review panel in
-`arena` or `interrogate` gives a second opinion only when its agents resolve to different model
-families. With no overrides, a panel agent without a frontmatter model runs on your chat model, so
-check the model each panel agent resolves to before you trust a panel verdict.
+Run `/skill:setup-pstack`. It reads the models your `modelRoles` approve, asks for a reasoning
+budget, and writes `~/.omp/agent/rules/pstack-models.md`, an always-applied rule with upstream's
+role lines: `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`,
+`swarm workers`, and the panel lists `arena runners`, `arena cross-judge pool`, and
+`interrogate reviewers`. Each value is an exact `provider/model-id[:level]` selector or
+`inherit-parent`. It also sets `task.perCallModel: on`, so a spawn can carry its role's model, and
+adds a `pstack-*` chat role for any chosen model no role approves yet.
+
+An agent with a `task.agentModelOverrides` entry rejects a per-call model, so remove the entries for
+`task` and `poteto-agent` if you want their roles to follow the rule. A role with no line runs on its
+agent's override or frontmatter model, then on your chat model.
+[Model routing](plugins/pstack/skills/omp-mechanics/SKILL.md#model-routing) in `omp-mechanics` is
+the full contract.
 
 ## Why this port
 

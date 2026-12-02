@@ -98,11 +98,17 @@ scan() {
 
 scan "$PAT_SLUG" "model-agnostic" slug
 
-if grep -Fq 'task.agentModelOverrides' skills/poteto-mode/SKILL.md; then
-	report "omp model levers" "PASS  poteto-mode names task.agentModelOverrides"
+# The router names the role rule and the switch that lets a spawn carry its model, plus the
+# per-agent override that blocks a per-call model and still routes a role with no line.
+lever_missing=""
+for lever in 'pstack-models.md' 'task.perCallModel' 'task.agentModelOverrides'; do
+	grep -Fq "$lever" skills/poteto-mode/SKILL.md || lever_missing="$lever_missing$lever"$'\n'
+done
+if [ -z "$lever_missing" ]; then
+	report "omp model levers" "PASS  poteto-mode names pstack-models.md, task.perCallModel, and task.agentModelOverrides"
 else
 	report "omp model levers" "FAIL"
-	violate "skills/poteto-mode/SKILL.md must name task.agentModelOverrides"
+	while read -r l; do [ -n "$l" ] && violate "skills/poteto-mode/SKILL.md must name $l"; done <<<"$lever_missing"
 fi
 
 # Review diversity is no longer asserted here. These three checks pinned exact sentences inside
@@ -154,7 +160,9 @@ runtime_contract() {
 		fi
 	done
 
-	retired='swarm workers|architect runners|arena runners|arena cross-judge pool|interrogate reviewers|reflect judgment, divergent, synthesizer|reflect tooling|why investigators|why synthesizer|how explorer|how explainer|feature, refactoring|<swarm workers model>|`drive` inside a phase agent'
+	# The role labels setup-pstack writes (`arena runners`, `swarm workers`, ...) are live keys of
+	# ~/.omp/agent/rules/pstack-models.md, so only the labels upstream retired are listed here.
+	retired='architect runners|reflect judgment, divergent, synthesizer|reflect tooling|why investigators|why synthesizer|how explorer|how explainer|<swarm workers model>|`drive` inside a phase agent'
 	bad=$(grep -rInE "$retired" --include='*.md' --include='*.mjs' --include='*.ts' --include='*.sh' "${SCOPE[@]}" 2>/dev/null || true)
 	if [ -n "$bad" ]; then
 		report "retired runtime labels" "FAIL"
